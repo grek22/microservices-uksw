@@ -16,10 +16,21 @@ function Wait-OrderStatus([string]$OrderId, [string]$Expected) {
     throw "Order $OrderId did not reach $Expected; actual status: $($order.status)."
 }
 
-foreach ($port in @(8081, 8082)) {
+foreach ($port in @(8761, 8081, 8082)) {
     $health = Invoke-RestMethod -Uri "http://127.0.0.1:$port/actuator/health"
     Assert-Lab ($health.status -eq 'UP') "Health check failed on port $port."
 }
+
+$deadline = [DateTime]::UtcNow.AddSeconds(60)
+do {
+    $registry = Invoke-RestMethod -Uri 'http://127.0.0.1:8761/eureka/apps' -Headers @{ Accept = 'application/json' }
+    $up = @($registry.applications.application | ForEach-Object { $_.instance } |
+        Where-Object { $_.status -eq 'UP' } | ForEach-Object { "$($_.app):$($_.port.'$')" })
+    if ($up -contains 'orders-service:8081' -and $up -contains 'inventory-service:8082') { break }
+    if ([DateTime]::UtcNow -ge $deadline) { throw "Expected both services in Eureka. UP instances: $up" }
+    Start-Sleep -Seconds 1
+} while ($true)
+Write-Host 'Both services registered in Eureka.'
 
 $productId = 'SMOKE-' + [Guid]::NewGuid().ToString('N')
 $stockUrl = "http://127.0.0.1:8082/inventory/$productId"

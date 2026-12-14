@@ -20,16 +20,16 @@ subprojects {
 
     repositories { mavenCentral() }
 
+    dependencyManagement {
+        imports {
+            mavenBom 'org.springframework.cloud:spring-cloud-dependencies:2026.0.0'
+        }
+    }
+
     dependencies {
         implementation 'org.springframework.boot:spring-boot-starter-webmvc'
-        implementation 'org.springframework.boot:spring-boot-starter-validation'
-        implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
-        implementation 'org.springframework.boot:spring-boot-starter-kafka'
         implementation 'org.springframework.boot:spring-boot-starter-actuator'
-        implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.1'
-        runtimeOnly 'com.h2database:h2'
         testImplementation 'org.springframework.boot:spring-boot-starter-test'
-        testImplementation 'org.springframework.boot:spring-boot-starter-kafka-test'
         testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
     }
 
@@ -40,6 +40,18 @@ subprojects {
     }
     tasks.named('bootRun') { workingDir = rootProject.projectDir }
     tasks.named('jar') { enabled = false }
+}
+
+configure([project(':orders-service'), project(':inventory-service')]) {
+    dependencies {
+        implementation 'org.springframework.cloud:spring-cloud-starter-netflix-eureka-client'
+        implementation 'org.springframework.boot:spring-boot-starter-validation'
+        implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+        implementation 'org.springframework.boot:spring-boot-starter-kafka'
+        implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.1'
+        runtimeOnly 'com.h2database:h2'
+        testImplementation 'org.springframework.boot:spring-boot-starter-kafka-test'
+    }
 
     // These compilations enforce the hexagon's dependency direction without another library.
     def domainCheck = tasks.register('checkDomainIsolation', JavaCompile) {
@@ -56,15 +68,19 @@ subprojects {
         destinationDirectory = layout.buildDirectory.dir('architecture/application')
     }
     tasks.named('check') { dependsOn applicationCheck }
+}
 
+subprojects {
+    def appMain = springBoot.mainClass
     tasks.register('writeLocalLaunch') {
         def isOrders = project.name == 'orders-service'
         def localClasspath = isOrders ? sourceSets.test.runtimeClasspath : sourceSets.main.runtimeClasspath
-        def main = isOrders ? 'org.grek.orders.infrastructure.local.LocalOrdersApplication' : 'org.grek.inventory.InventoryApplication'
+        def main = isOrders ? 'org.grek.orders.infrastructure.local.LocalOrdersApplication' : appMain.get()
         def connectionFile = rootProject.file('.local/kafka.properties').absolutePath
         def dataDirectory = rootProject.file('.local/data').absolutePath
         dependsOn isOrders ? 'testClasses' : 'classes'
         inputs.files(localClasspath)
+        inputs.property('mainClass', main)
         def output = rootProject.layout.projectDirectory.file(".local/${project.name}.args")
         outputs.file(output)
         // The argfile avoids Windows command-line length limits caused by Kafka's dependencies.
@@ -85,7 +101,7 @@ subprojects {
 
 tasks.register('prepareLab') {
     group = 'application'
-    description = 'Compiles both services and prepares Java launch files for scripts/start-lab.ps1.'
+    description = 'Compiles all services and prepares Java launch files for scripts/start-lab.ps1.'
     dependsOn subprojects.collect { it.tasks.named('writeLocalLaunch') }
     def launcher = project(':orders-service').javaToolchains.launcherFor {
         languageVersion = JavaLanguageVersion.of(21)

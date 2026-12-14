@@ -34,15 +34,29 @@ oraz Gradle JVM i poczekaj na zakończenie synchronizacji zależności.
 
 W oknie **Gradle** uruchom kolejno:
 
-1. `orders-service → Tasks → application → bootLocal`.
-2. Po uruchomieniu serwisu zamówień: `inventory-service → Tasks → application → bootLocal`.
+1. `eureka-server → Tasks → application → bootRun`.
+2. `orders-service → Tasks → application → bootLocal`.
+3. Gdy serwis zamówień będzie gotowy, uruchom `inventory-service → Tasks → application → bootLocal`.
 
 Zadania `bootLocal` korzystają z przygotowanej konfiguracji laboratoryjnej.
 Kafka uruchamia się automatycznie wraz z serwisem zamówień.
 
 Po zmianie kodu magazynu zatrzymaj i ponownie uruchom jego zadanie `bootLocal`.
 Serwis zamówień powinien w tym czasie pozostać uruchomiony.
-Po zakończeniu pracy zatrzymaj obie aplikacje w IntelliJ IDEA.
+Po zakończeniu pracy zatrzymaj aplikacje w odwrotnej kolejności.
+
+## Rejestr usług Eureka
+
+Otwórz [panel Eureka](http://localhost:8761/). Po chwili powinny pojawić się
+`ORDERS-SERVICE` na porcie 8081 i `INVENTORY-SERVICE` na porcie 8082 ze statusem `UP`.
+Obie aplikacje rejestrują się pod nazwą `spring.application.name` i pobierają
+listę instancji z rejestru. Zdarzenia biznesowe nadal przesyła Kafka.
+Adres rejestru można zmienić w obu klientach przez zmienną środowiskową
+`EUREKA_SERVER_URL` (domyślnie `http://127.0.0.1:8761/eureka/`).
+
+W PowerShellu możesz też uruchomić cały zestaw poleceniem `.\scripts\start-lab.ps1`.
+Skrypt `.\scripts\smoke-test.ps1` sprawdza rejestrację i przetwarzanie zamówień,
+a `.\scripts\stop-lab.ps1` zatrzymuje wszystkie trzy procesy.
 
 ## Adresy Swagger UI
 

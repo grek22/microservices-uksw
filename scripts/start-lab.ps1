@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('all', 'orders-service', 'inventory-service')]
+    [ValidateSet('all', 'eureka-server', 'orders-service', 'inventory-service')]
     [string]$Service = 'all',
     [switch]$SkipBuild
 )
@@ -17,7 +17,7 @@ if (-not $SkipBuild) {
 $javaPathFile = Join-Path $LabState 'java.txt'
 if (-not (Test-Path -LiteralPath $javaPathFile)) { throw 'Run without -SkipBuild first.' }
 $javaExecutable = (Get-Content -LiteralPath $javaPathFile -Raw).Trim()
-$services = if ($Service -eq 'all') { @('orders-service', 'inventory-service') } else { @($Service) }
+$services = if ($Service -eq 'all') { @('eureka-server', 'orders-service', 'inventory-service') } else { @($Service) }
 $started = [System.Collections.Generic.List[string]]::new()
 New-Item -ItemType Directory -Path (Join-Path $LabState 'logs') -Force | Out-Null
 

@@ -1,6 +1,10 @@
 @orders = http://localhost:8081
 @inventory = http://localhost:8082
 
+### Sprawdz uslugi zarejestrowane w Eurece
+GET http://localhost:8761/eureka/apps
+Accept: application/json
+
 ### 1. Przygotuj 10 sztuk produktu do demonstracji
 PUT {{inventory}}/inventory/BOOK-1
 Content-Type: application/json

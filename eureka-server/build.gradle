@@ -1,0 +1,7 @@
+description = 'Spring Cloud Netflix Eureka service registry'
+
+springBoot { mainClass = 'org.grek.eureka.EurekaServerApplication' }
+
+dependencies {
+    implementation 'org.springframework.cloud:spring-cloud-starter-netflix-eureka-server'
+}

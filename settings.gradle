@@ -1,2 +1,2 @@
 rootProject.name = 'microservices'
-include 'orders-service', 'inventory-service'
+include 'orders-service', 'inventory-service', 'eureka-server'
