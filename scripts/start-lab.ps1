@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('all', 'eureka-server', 'orders-service', 'inventory-service')]
+    [ValidateSet('all', 'eureka-server', 'kafka-server', 'orders-service', 'inventory-service')]
     [string]$Service = 'all',
     [switch]$SkipBuild
 )
@@ -17,7 +17,7 @@ if (-not $SkipBuild) {
 $javaPathFile = Join-Path $LabState 'java.txt'
 if (-not (Test-Path -LiteralPath $javaPathFile)) { throw 'Run without -SkipBuild first.' }
 $javaExecutable = (Get-Content -LiteralPath $javaPathFile -Raw).Trim()
-$services = if ($Service -eq 'all') { @('eureka-server', 'orders-service', 'inventory-service') } else { @($Service) }
+$services = if ($Service -eq 'all') { @('eureka-server', 'kafka-server', 'orders-service', 'inventory-service') } else { @($Service) }
 $started = [System.Collections.Generic.List[string]]::new()
 New-Item -ItemType Directory -Path (Join-Path $LabState 'logs') -Force | Out-Null
 
@@ -29,12 +29,12 @@ try {
             Write-Host "$name is already running (PID $($existing.Id))."
             continue
         }
-        if ($name -eq 'inventory-service') {
+        if ($name -in @('orders-service', 'inventory-service')) {
             if (-not (Test-Path -LiteralPath (Join-Path $LabState 'kafka.properties'))) {
-                throw 'Start orders-service first; its broker connection file is missing.'
+                throw 'Start kafka-server first; its broker connection file is missing.'
             }
-            $ordersHealth = Invoke-RestMethod -Uri 'http://127.0.0.1:8081/actuator/health' -TimeoutSec 3
-            if ($ordersHealth.status -ne 'UP') { throw 'orders-service is not ready.' }
+            $kafkaHealth = Invoke-RestMethod -Uri 'http://127.0.0.1:8083/actuator/health' -TimeoutSec 3
+            if ($kafkaHealth.status -ne 'UP') { throw 'kafka-server is not ready.' }
         }
         $port = Get-LabPort $name
         $probe = [System.Net.Sockets.TcpClient]::new()

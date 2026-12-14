@@ -5,15 +5,18 @@ import java.util.UUID;
 
 import org.grek.orders.application.port.out.OrderEventPublisher;
 import org.grek.orders.application.port.out.OrderRepository;
+import org.grek.orders.application.port.out.StockLookup;
 import org.grek.orders.domain.CustomerOrder;
 
 public class OrderService implements org.grek.orders.application.port.in.OrderService {
     private final OrderRepository orders;
     private final OrderEventPublisher events;
+    private final StockLookup stock;
 
-    public OrderService(OrderRepository orders, OrderEventPublisher events) {
+    public OrderService(OrderRepository orders, OrderEventPublisher events, StockLookup stock) {
         this.orders = orders;
         this.events = events;
+        this.stock = stock;
     }
 
     @Override
@@ -31,6 +34,11 @@ public class OrderService implements org.grek.orders.application.port.in.OrderSe
     @Override
     public CustomerOrder find(UUID id) {
         return orders.find(id).orElseThrow(() -> new NoSuchElementException("Order not found: " + id));
+    }
+
+    @Override
+    public ProductStock currentStock(UUID id) {
+        return stock.find(find(id).getProductId());
     }
 
     @Override

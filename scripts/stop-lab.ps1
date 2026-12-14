@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('all', 'eureka-server', 'orders-service', 'inventory-service')]
+    [ValidateSet('all', 'eureka-server', 'kafka-server', 'orders-service', 'inventory-service')]
     [string]$Service = 'all'
 )
 
@@ -9,6 +9,7 @@ param(
 if ($Service -eq 'all') {
     Stop-LabService 'inventory-service'
     Stop-LabService 'orders-service'
+    Stop-LabService 'kafka-server'
     Stop-LabService 'eureka-server'
 } else {
     Stop-LabService $Service

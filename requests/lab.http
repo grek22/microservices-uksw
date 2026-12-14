@@ -25,6 +25,9 @@ GET {{orders}}/orders/{{orderId}}
 ### 4. Dzialajacy przyklad reakcji na zdarzenie: zostalo 8 sztuk
 GET {{inventory}}/inventory/BOOK-1
 
+### 4a. Orders odpytuje magazyn przez HTTP po odkryciu jego adresu w Eurece
+GET {{orders}}/orders/{{orderId}}/stock
+
 ### 5. Gotowy nadawca zdarzenia do zadania: anuluj potwierdzone zamowienie
 POST {{orders}}/orders/{{orderId}}/cancel
 
@@ -36,6 +39,9 @@ POST {{orders}}/orders
 Content-Type: application/json
 
 {"productId": "STICKER-1", "quantity": 1}
+
+### Stan lokalnego brokera
+GET http://127.0.0.1:8083/actuator/health
 
 ### Stan obu aplikacji
 GET {{orders}}/actuator/health

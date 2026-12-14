@@ -5,6 +5,8 @@ import java.net.URI;
 import java.util.NoSuchElementException;
 import java.util.UUID;
 import org.grek.orders.application.OrderPublicationException;
+import org.grek.orders.application.InventoryUnavailableException;
+import org.grek.orders.application.ProductStock;
 import org.grek.orders.application.port.in.OrderService;
 import org.grek.orders.domain.OrderStateException;
 import org.springframework.http.HttpStatus;
@@ -41,6 +43,16 @@ public class OrderController {
         return OrderResponse.from(orders.find(id));
     }
 
+    @GetMapping("/{id}/stock")
+    @Operation(summary = "Sprawdź aktualny zapas produktu z zamówienia",
+            description = "Odczytuje stan przez HTTP z inventory-service wykrytego w Eurece. Nie rezerwuje towaru.")
+    @ApiResponse(responseCode = "200", description = "Aktualny stan magazynowy")
+    @ApiResponse(responseCode = "404", description = "Nie znaleziono zamówienia lub produktu")
+    @ApiResponse(responseCode = "503", description = "Magazyn jest niedostępny")
+    public ProductStock currentStock(@PathVariable UUID id) {
+        return orders.currentStock(id);
+    }
+
     @PostMapping("/{id}/cancel")
     @Operation(summary = "Anuluj potwierdzone zamówienie", description = "Zmienia status na CANCELLED "
             + "i publikuje OrderCancelledEvent. Obsługa zwrotu towaru w magazynie jest zadaniem do wykonania.")
@@ -54,6 +66,11 @@ public class OrderController {
     @ExceptionHandler(NoSuchElementException.class)
     public ProblemDetail notFound(NoSuchElementException failure) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, failure.getMessage());
+    }
+
+    @ExceptionHandler(InventoryUnavailableException.class)
+    public ProblemDetail inventoryUnavailable(InventoryUnavailableException failure) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, failure.getMessage());
     }
 
     @ExceptionHandler(OrderStateException.class)

@@ -5,6 +5,7 @@ $LabState = Join-Path $LabRoot '.local'
 
 function Get-LabPort([string]$Service) {
     if ($Service -eq 'eureka-server') { return 8761 }
+    if ($Service -eq 'kafka-server') { return 8083 }
     if ($Service -eq 'orders-service') { return 8081 }
     return 8082
 }

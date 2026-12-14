@@ -1,0 +1,7 @@
+description = 'Standalone Kafka broker for the local laboratory'
+
+springBoot { mainClass = 'org.grek.kafka.KafkaServerApplication' }
+
+dependencies {
+    implementation 'org.springframework.kafka:spring-kafka-test'
+}

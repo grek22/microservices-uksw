@@ -1,14 +1,3 @@
 description = 'Inventory API and stock reservation exercises'
 
 springBoot { mainClass = 'org.grek.inventory.InventoryApplication' }
-
-tasks.register('bootLocal', org.springframework.boot.gradle.tasks.run.BootRun) {
-    group = 'application'
-    description = 'Starts inventory-service against the broker started by orders-service.'
-    dependsOn classes
-    classpath = sourceSets.main.runtimeClasspath
-    mainClass = 'org.grek.inventory.InventoryApplication'
-    args '--spring.profiles.active=local'
-    workingDir = rootProject.projectDir
-    maxHeapSize = '512m'
-}

@@ -57,6 +57,7 @@ class OrdersApplicationTests {
         assertThat(document.get("info").get("title").asString()).isEqualTo("API zamówień");
         assertThat(document.get("paths").has("/orders")).isTrue();
         assertThat(document.get("paths").has("/orders/{id}/cancel")).isTrue();
+        assertThat(document.get("paths").has("/orders/{id}/stock")).isTrue();
         assertThat(document.get("paths").has("/actuator/shutdown")).isFalse();
         var properties = document.get("components").get("schemas").get("CreateOrderRequest").get("properties");
         assertThat(properties.get("productId").get("example").asString()).isEqualTo("BOOK-1");
@@ -91,6 +92,15 @@ class OrdersApplicationTests {
     @Test
     void returns404ForAnUnknownOrder() throws Exception {
         assertThat(get("/orders/" + UUID.randomUUID()).statusCode()).isEqualTo(404);
+        assertThat(get("/orders/" + UUID.randomUUID() + "/stock").statusCode()).isEqualTo(404);
+    }
+
+    @Test
+    void onlyStockLookupNeedsAnInventoryInstance() throws Exception {
+        var created = json.readTree(post("{\"productId\":\"BOOK-1\",\"quantity\":2}").body());
+        String path = "/orders/" + created.get("id").asString();
+        assertThat(get(path + "/stock").statusCode()).isEqualTo(503);
+        assertThat(json.readTree(get(path).body()).get("status").asString()).isEqualTo("PENDING");
     }
 
     @ParameterizedTest

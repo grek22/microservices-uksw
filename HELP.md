@@ -34,12 +34,18 @@ oraz Gradle JVM i poczekaj na zakończenie synchronizacji zależności.
 
 W oknie **Gradle** uruchom kolejno:
 
-1. `eureka-server → Tasks → application → bootRun`.
-2. `orders-service → Tasks → application → bootLocal`.
-3. Gdy serwis zamówień będzie gotowy, uruchom `inventory-service → Tasks → application → bootLocal`.
+1. `eureka-server → Tasks → application → bootLocal`.
+2. `kafka-server → Tasks → application → bootLocal`.
+3. Gdy broker będzie gotowy, uruchom `orders-service → Tasks → application → bootLocal`.
+4. Uruchom `inventory-service → Tasks → application → bootLocal`.
 
-Zadania `bootLocal` korzystają z przygotowanej konfiguracji laboratoryjnej.
-Kafka uruchamia się automatycznie wraz z serwisem zamówień.
+Moduł `kafka-server` uruchamia lokalny broker KRaft w osobnym procesie. Port 8083
+obsługuje [kontrolę stanu](http://127.0.0.1:8083/actuator/health) przez HTTP.
+Kafka nasłuchuje na dynamicznym porcie, który broker zapisuje w `.local/kafka.properties`.
+Oba mikroserwisy wczytują ten plik przy starcie i można je restartować niezależnie.
+Po restarcie brokera powstaje nowy, pusty dziennik zdarzeń. Uruchom oba mikroserwisy
+ponownie, aby wczytały nowy adres. W profilu `external` korzystają z zewnętrznej
+Kafki pod adresem `KAFKA_BOOTSTRAP_SERVERS` (domyślnie `localhost:9092`).
 
 Po zmianie kodu magazynu zatrzymaj i ponownie uruchom jego zadanie `bootLocal`.
 Serwis zamówień powinien w tym czasie pozostać uruchomiony.
@@ -55,8 +61,9 @@ Adres rejestru można zmienić w obu klientach przez zmienną środowiskową
 `EUREKA_SERVER_URL` (domyślnie `http://127.0.0.1:8761/eureka/`).
 
 W PowerShellu możesz też uruchomić cały zestaw poleceniem `.\scripts\start-lab.ps1`.
-Skrypt `.\scripts\smoke-test.ps1` sprawdza rejestrację i przetwarzanie zamówień,
-a `.\scripts\stop-lab.ps1` zatrzymuje wszystkie trzy procesy.
+Skrypt `.\scripts\smoke-test.ps1` sprawdza rejestrację, połączenie HTTP oraz zdarzenia.
+Opcja `-IncludeRestart` dodatkowo sprawdza restarty magazynu i zamówień przy działającym
+brokerze. Polecenie `.\scripts\stop-lab.ps1` zatrzymuje wszystkie cztery procesy.
 
 ## Adresy Swagger UI
 
@@ -86,6 +93,24 @@ Wykonaj następujące operacje w Swagger UI:
    **Execute** po chwili. Oczekiwany status to `CONFIRMED`.
 4. **Sprawdź stan produktu.** W karcie magazynu wykonaj `GET /inventory/{productId}`
    dla `BOOK-1`. Po potwierdzeniu zamówienia powinno pozostać 8 sztuk.
+5. **Odczytaj zapas przez serwis zamówień.** W karcie zamówień wywołaj
+   `GET /orders/{id}/stock` z identyfikatorem zamówienia. Otrzymasz
+   `{"productId":"BOOK-1","availableQuantity":8}`. Zmień stan w magazynie i ponów
+   odczyt, aby zobaczyć aktualny zapas bez kolejnej rezerwacji.
+
+### Jak działa odczyt przez Eurekę
+
+Serwis zamówień odczytuje identyfikator produktu z zamówienia.
+[InventoryHttpAdapter](orders-service/src/main/java/org/grek/orders/infrastructure/adapter/out/http/InventoryHttpAdapter.java)
+wywołuje `GET http://inventory-service/inventory/{productId}`. Spring Cloud LoadBalancer
+wybiera instancję z rejestru pobranego z Eureki. Żądanie HTTP trafia bezpośrednio
+do magazynu. Przykład znajdziesz też w [requests/lab.http](requests/lab.http).
+
+Gdy brakuje zamówienia lub produktu, odczyt zwraca `404`. Jeśli magazyn jest niedostępny
+lub wpis w rejestrze jeszcze się nie odświeżył, otrzymasz `503`. Możesz nadal składać
+zamówienia. Kafka przechowa zdarzenia do czasu powrotu magazynu.
+
+### Obsługa zdarzeń
 
 Następnie prześledź obsługę zdarzenia w kodzie:
 
